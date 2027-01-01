@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Patches 01–04 implement validated events, synthetic generation, bounded ingestion, indexed storage, and explainable time-window correlation. Later roadmap items are planned, not yet implemented.
+Patches 01–05 implement validated events, ingestion, indexed storage, time-window correlation, and historical anomaly scoring. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -96,6 +96,21 @@ python -m loglens.correlation --db lab.sqlite --threshold 4 --window-seconds 120
 Each result includes the rule, actor, host, source IP, UTC timestamp, threshold, window length and exact event IDs. Failures are grouped by actor, host and source IP. A threshold crossing emits a finding; a subsequent success within the same failure window emits a second finding and resets the group. Events exactly on the window boundary count. The correlation retains at most the configured number of failures per observed group; it is designed for finite lab data, not unbounded live collection.
 
 A finding is a research signal, not proof of compromise.
+
+## Compare hourly activity with historical baselines
+
+Generate five hours of fictional logs, train on four hours and score the fifth:
+
+```sh
+python -m loglens.synthetic --count 600 | python -m loglens.archive --db baseline.sqlite
+python -m loglens.baseline --db baseline.sqlite \
+  --train-start 2026-01-01T00:00:00Z --train-end 2026-01-01T04:00:00Z \
+  --score-hour 2026-01-01T04:00:00Z
+```
+
+Each actor/host profile measures hourly authentication-failure counts across 4–744 complete UTC hours, including zero-count hours. A later hour is scored using (observed − historical mean) / max(1, historical population standard deviation). The default anomaly rule requires score ≥ 3 and at least three failures. New actor/host groups are marked cold_start with no numerical score. Up to 100 evidence IDs are retained. No data from the scored hour enters its baseline.
+
+This transparent heuristic is not trained or validated on real security operations. Regular synthetic traffic may yield no anomalies; tests additionally exercise injected synthetic bursts.
 
 ## Development roadmap
 
