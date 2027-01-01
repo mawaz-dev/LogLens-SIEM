@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Patches 01–03 implement validated events, synthetic generation, bounded ingestion, and an indexed SQLite archive. Later roadmap items are planned, not yet implemented.
+Patches 01–04 implement validated events, synthetic generation, bounded ingestion, indexed storage, and explainable time-window correlation. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -86,6 +86,16 @@ with Archive("lab.sqlite") as archive:
 ```
 
 Timestamp bounds use UTC and a half-open interval [start, end). Indexes cover time, actor/time and host/time. SQLite is intended for local lab use.
+
+## Correlate authentication events
+
+```sh
+python -m loglens.correlation --db lab.sqlite --threshold 4 --window-seconds 120
+```
+
+Each result includes the rule, actor, host, source IP, UTC timestamp, threshold, window length and exact event IDs. Failures are grouped by actor, host and source IP. A threshold crossing emits a finding; a subsequent success within the same failure window emits a second finding and resets the group. Events exactly on the window boundary count. The correlation retains at most the configured number of failures per observed group; it is designed for finite lab data, not unbounded live collection.
+
+A finding is a research signal, not proof of compromise.
 
 ## Development roadmap
 
