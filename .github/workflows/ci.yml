@@ -16,3 +16,21 @@ jobs:
           python-version: '3.12'
       - run: python -m unittest discover -s tests -v
       - run: python -m loglens.synthetic --count 20 > "$RUNNER_TEMP/loglens-events.jsonl"
+      - name: End-to-end synthetic archive and alert replay
+        shell: bash
+        run: |
+          set -euo pipefail
+          db="$RUNNER_TEMP/loglens.sqlite"
+          python -m loglens.synthetic --count 100 | python -m loglens.archive --db "$db"
+          python -m loglens.alerts --db "$db" > "$RUNNER_TEMP/alerts-first.json"
+          python -m loglens.alerts --db "$db" > "$RUNNER_TEMP/alerts-replay.json"
+          python - "$RUNNER_TEMP/alerts-first.json" "$RUNNER_TEMP/alerts-replay.json" <<'PY'
+          import json, sys
+          with open(sys.argv[1]) as f:
+              first = json.load(f)
+          with open(sys.argv[2]) as f:
+              replay = json.load(f)
+          assert first["alerts"]["inserted"] == first["total"] == 5
+          assert replay["alerts"]["duplicate"] == replay["total"] == 5
+          assert replay["alerts"]["inserted"] == 0
+          PY

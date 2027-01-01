@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Patches 01–05 implement validated events, ingestion, indexed storage, time-window correlation, and historical anomaly scoring. Later roadmap items are planned, not yet implemented.
+Patches 01–06 implement validated events, ingestion, indexed storage, correlation, historical anomaly scoring, and deduplicated explainable alerts. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -111,6 +111,26 @@ python -m loglens.baseline --db baseline.sqlite \
 Each actor/host profile measures hourly authentication-failure counts across 4–744 complete UTC hours, including zero-count hours. A later hour is scored using (observed − historical mean) / max(1, historical population standard deviation). The default anomaly rule requires score ≥ 3 and at least three failures. New actor/host groups are marked cold_start with no numerical score. Up to 100 evidence IDs are retained. No data from the scored hour enters its baseline.
 
 This transparent heuristic is not trained or validated on real security operations. Regular synthetic traffic may yield no anomalies; tests additionally exercise injected synthetic bursts.
+
+## Generate and inspect alerts
+
+```sh
+python -m loglens.alerts --db lab.sqlite
+python -m loglens.alerts --db lab.sqlite
+python -m loglens.alerts --db lab.sqlite --show --severity medium --limit 5
+```
+
+The first run saves correlation alerts, and a repeat reports duplicates. Each alert has a deterministic versioned SHA-256 ID, rule, severity, timestamp, actor, host, rationale, and evidence IDs linked to the archived event rows via foreign keys. Duplicate payloads are skipped; a different payload with the same ID is counted as a conflict and does not overwrite the original. A transaction rolls back on missing evidence.
+
+For combined correlation and hourly-anomaly alerts, supply all three baseline parameters:
+
+```sh
+python -m loglens.alerts --db baseline.sqlite \
+  --train-start 2026-01-01T00:00:00Z --train-end 2026-01-01T04:00:00Z \
+  --score-hour 2026-01-01T04:00:00Z
+```
+
+Repeated failures receive medium severity; success following the failure threshold receives high severity. Anomalous hourly scores receive medium severity, or high if the score is at least twice the configured threshold. These labels prioritize simulated investigation only; they are not validated risk ratings. Cold-start and normal scores do not create alerts.
 
 ## Development roadmap
 
