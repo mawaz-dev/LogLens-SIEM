@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Patch 01 implements the event schema and deterministic synthetic generator. Later roadmap items are planned, not yet implemented.
+Patches 01–02 implement the event schema, synthetic generator, and bounded ingestion. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -49,6 +49,22 @@ python -m loglens.synthetic --count 100 --seed 42 > events.jsonl
 ```
 
 Every event has version, unique event_id, UTC timestamp, host, source_ip, actor and kind. Only documented event kinds are accepted; unknown fields and invalid timestamps are rejected. The generator uses documentation-only IP ranges and a repeatable simulated authentication-failure pattern. See [implementation progress](docs/portfolio-progress.md).
+
+## Normalize logs
+
+```sh
+python -m loglens.synthetic --count 100 | python -m loglens.ingest > normalized.jsonl
+```
+
+The normalizer reads binary input incrementally (8 KiB maximum record body), canonicalizes events, and writes valid JSON Lines to stdout. Rejected records are counted by reason on stderr without echoing their raw contents.
+
+In addition to JSON Lines, it accepts the following deliberately limited syslog-style subset (not a complete RFC 5424 parser):
+
+```text
+<34>1 2026-01-01T00:00:00Z lab-0 loglens - sim-42-000000 - actor=demo-1 source_ip=198.51.100.10 kind=auth_failure
+```
+
+Use `--format jsonl` or `--format syslog` to enforce a single input format.
 
 ## Development roadmap
 
