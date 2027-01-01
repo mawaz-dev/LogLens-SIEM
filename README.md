@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Patches 01–02 implement the event schema, synthetic generator, and bounded ingestion. Later roadmap items are planned, not yet implemented.
+Patches 01–03 implement validated events, synthetic generation, bounded ingestion, and an indexed SQLite archive. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -65,6 +65,27 @@ In addition to JSON Lines, it accepts the following deliberately limited syslog-
 ```
 
 Use `--format jsonl` or `--format syslog` to enforce a single input format.
+
+## Archive normalized events
+
+```sh
+python -m loglens.synthetic --count 100 | python -m loglens.archive --db lab.sqlite
+python -m loglens.synthetic --count 100 | python -m loglens.archive --db lab.sqlite
+```
+
+The first run inserts 100 records. The second reports 100 duplicates without overwriting anything. A repeated event ID with different content counts as a conflict; the original remains intact. The archive validates events before storage and rolls back a transaction if ingestion fails unexpectedly.
+
+Query via Python:
+
+```python
+from loglens.archive import Archive
+with Archive("lab.sqlite") as archive:
+    print(archive.count(), archive.integrity())
+    for event in archive.events(actor="demo-1", limit=5):
+        print(event)
+```
+
+Timestamp bounds use UTC and a half-open interval [start, end). Indexes cover time, actor/time and host/time. SQLite is intended for local lab use.
 
 ## Development roadmap
 
