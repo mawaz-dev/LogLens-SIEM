@@ -4,7 +4,7 @@ LogLens-SIEM is an educational, defensive Security Information and Event Managem
 
 ## Project status
 
-Repository initialization. The features below are a development roadmap, not a claim that they have already been implemented.
+Patch 01 implements the event schema and deterministic synthetic generator. Later roadmap items are planned, not yet implemented.
 
 ## Intended architecture
 
@@ -39,7 +39,16 @@ git clone https://github.com/mawaz-dev/LogLens-SIEM.git
 cd LogLens-SIEM
 ```
 
-Installation and working run/test commands will be added alongside the first implementation. This initial documentation does not require any software dependencies.
+Python 3.12 is sufficient for the implemented features; there are no third-party dependencies.
+
+Run the unit tests and generate 100 fictional events in JSON Lines format:
+
+```sh
+python -m unittest discover -s tests -v
+python -m loglens.synthetic --count 100 --seed 42 > events.jsonl
+```
+
+Every event has version, unique event_id, UTC timestamp, host, source_ip, actor and kind. Only documented event kinds are accepted; unknown fields and invalid timestamps are rejected. The generator uses documentation-only IP ranges and a repeatable simulated authentication-failure pattern. See [implementation progress](docs/portfolio-progress.md).
 
 ## Development roadmap
 
@@ -64,3 +73,4 @@ Installation and working run/test commands will be added alongside the first imp
 ## Responsible use
 
 Designed for defensive education and research on fictional logs or data the operator is authorized to analyze. Do not ingest credentials, session tokens, private user data, or unauthorized production logs. Synthetic scenarios cannot establish real-world detection effectiveness. This lab does not perform exploitation, active scanning, or automatic containment.
+
